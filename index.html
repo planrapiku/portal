@@ -5,26 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Planrapiku Portal</title>
 
-  <!-- PWA MANIFEST -->
-  <link rel="manifest" href="./manifest.webmanifest">
-
-  <!-- THEME COLOR -->
   <meta name="theme-color" content="#2E2B28">
-
-  <!-- ANDROID APP SUPPORT -->
-  <meta name="mobile-web-app-capable" content="yes">
-
-  <!-- APP ICON -->
-  <link rel="icon"
-        type="image/png"
-        href="./icons/icon-192.png">
-
-  <!-- APPLE SUPPORT -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Planrapiku">
-
-  <link rel="apple-touch-icon"
-        href="./icons/icon-192.png">
 
   <style>
     *,
@@ -53,102 +34,6 @@
       height: 100%;
       border: 0;
       background: #F2EFE9;
-    }
-
-    /* WRAPPER PRODUCT FALLBACK */
-    #wrapperProductFallback {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 900;
-      overflow-y: auto;
-      background: #F2EFE9;
-      color: #2E2B28;
-    }
-
-    #wrapperProductFallback.active {
-      display: block;
-    }
-
-    .wpf-topbar {
-      height: 54px;
-      padding: 0 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #2E2B28;
-      color: #F2EFE9;
-    }
-
-    .wpf-back {
-      border: 0;
-      background: transparent;
-      color: #D4A853;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .wpf-body {
-      max-width: 720px;
-      margin: 36px auto;
-      padding: 0 16px;
-    }
-
-    .wpf-card {
-      padding: 32px 24px;
-      border-radius: 16px;
-      background: #FCFBF9;
-      border: 1px solid rgba(46, 43, 40, .12);
-    }
-
-    .wpf-badge {
-      margin: 0 0 10px;
-      color: #9A7837;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-    }
-
-    .wpf-title {
-      margin: 0 0 12px;
-      font-size: 28px;
-      line-height: 1.2;
-    }
-
-    .wpf-desc {
-      margin: 0 0 24px;
-      color: #6F6A63;
-      font-size: 15px;
-      line-height: 1.7;
-    }
-
-    .wpf-actions {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .wpf-btn-gold,
-    .wpf-btn-dark {
-      min-height: 42px;
-      padding: 0 18px;
-      border-radius: 10px;
-      border: 0;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .wpf-btn-gold {
-      background: #9A7837;
-      color: #FCFBF9;
-    }
-
-    .wpf-btn-dark {
-      background: #2E2B28;
-      color: #F2EFE9;
     }
 
     /* LOADING SCREEN */
@@ -180,7 +65,6 @@
       animation: contentAppear .7s ease both;
     }
 
-    /* BRAND LOGO */
     .loading-logo {
       width: 62px;
       height: 62px;
@@ -211,7 +95,6 @@
       font-weight: 600;
     }
 
-    /* LOADING LINE */
     .loading-progress {
       width: 190px;
       height: 3px;
@@ -243,103 +126,29 @@
       letter-spacing: .3px;
     }
 
-    /* ANIMATIONS */
     @keyframes loadingMove {
-      0% {
-        transform: translateX(-110%);
-      }
-      100% {
-        transform: translateX(360%);
-      }
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(360%); }
     }
 
     @keyframes logoPulse {
-      0%, 100% {
-        box-shadow: 0 0 0 0 rgba(212,168,83,0);
-      }
-      50% {
-        box-shadow: 0 0 22px 2px rgba(212,168,83,.13);
-      }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(212,168,83,0); }
+      50% { box-shadow: 0 0 22px 2px rgba(212,168,83,.13); }
     }
 
     @keyframes contentAppear {
-      from {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      *,
-      *::before,
-      *::after {
+      *, *::before, *::after {
         animation-duration: .01ms !important;
         transition-duration: .01ms !important;
       }
     }
 
-    /* =================================
-       PLANRAPIKU INSTALL BUTTON
-    ================================= */
-
-    #installAppButton {
-      position: fixed;
-      right: 20px;
-      bottom: 24px;
-      z-index: 10001;
-
-      display: none;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-
-      padding: 14px 20px;
-      border: 1px solid #D4A853;
-      border-radius: 14px;
-
-      background: #2E2B28;
-      color: #F2EFE9;
-
-      font-family: Arial, sans-serif;
-      font-size: 14px;
-      font-weight: 700;
-
-      box-shadow: 0 5px 20px rgba(0,0,0,.2);
-      cursor: pointer;
-
-      transition:
-        transform .2s ease,
-        background .2s ease;
-    }
-
-    #installAppButton.visible {
-      display: flex;
-    }
-
-    #installAppButton:active {
-      transform: scale(.96);
-    }
-
-    #installAppButton .install-icon {
-      color: #D4A853;
-      font-size: 19px;
-    }
-
-    @media (max-width: 480px) {
-      #installAppButton {
-        right: 16px;
-        bottom: 20px;
-        padding: 13px 17px;
-        font-size: 13px;
-      }
-    }
-
     /* PRODUCT VIEWER */
-
     #productView {
       display: none;
       position: fixed;
@@ -390,93 +199,36 @@
 
 <body>
 
-  <!-- PORTAL IFRAME -->
   <iframe
     id="portalFrame"
     title="Planrapiku Portal"
     allow="clipboard-read; clipboard-write">
   </iframe>
 
-  <!-- WRAPPER PRODUCT FALLBACK -->
-  <div id="wrapperProductFallback">
-    <div class="wpf-topbar">
-      <button id="wpfBackBtn" class="wpf-back" type="button">← Katalog</button>
-      <div id="wpfHeaderTitle" style="font-size:13px;font-weight:600;">Modul Planrapiku</div>
-    </div>
-    <div class="wpf-body">
-      <div class="wpf-card">
-        <p class="wpf-badge">PLANRAPIKU MODUL</p>
-        <h1 id="wpfTitle" class="wpf-title">Daily Execution</h1>
-        <p id="wpfDesc" class="wpf-desc">
-          Halaman detail modul sedang disiapkan atau dibuka melalui portal Planrapiku.
-        </p>
-        <div class="wpf-actions">
-          <button id="wpfLoginBtn" class="wpf-btn-gold" type="button">Login / Cek Akses</button>
-          <button id="wpfCatalogBtn" class="wpf-btn-dark" type="button">Kembali ke Katalog</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- PRODUCT VIEWER -->
   <div id="productView">
-
     <div id="productHeader">
-
-      <button id="backToPortal" type="button">
-        ← Kembali
-      </button>
-
-      <div id="productTitle">
-        Life Audit
-      </div>
-
+      <button id="backToPortal" type="button">← Kembali</button>
+      <div id="productTitle">Planrapiku</div>
     </div>
-
     <iframe
       id="productFrame"
       title="Planrapiku Product"
       allow="clipboard-read; clipboard-write">
     </iframe>
-
   </div>
 
-  <!-- LOADING SCREEN -->
   <div id="loadingScreen">
-
     <div class="loading-content">
-
       <div class="loading-logo">P</div>
-
-      <div class="loading-brand">
-        Planrapiku
-      </div>
-
-      <div class="loading-subtitle">
-        PERSONAL LIFE SYSTEM
-      </div>
-
+      <div class="loading-brand">Planrapiku</div>
+      <div class="loading-subtitle">PERSONAL LIFE SYSTEM</div>
       <div class="loading-progress">
         <div class="loading-progress-bar"></div>
       </div>
-
-      <div class="loading-message" id="loadingMessage">
-        Menyiapkan portal...
-      </div>
-
-      <div class="loading-caption">
-        Rapi bukan bakat, tapi kebiasaan.
-      </div>
-
+      <div class="loading-message" id="loadingMessage">Menyiapkan portal...</div>
+      <div class="loading-caption">Rapi bukan bakat, tapi kebiasaan.</div>
     </div>
-
   </div>
-
-  <!-- PWA INSTALL BUTTON -->
-  <button id="installAppButton" type="button">
-    <span class="install-icon">↓</span>
-    <span>Install Planrapiku</span>
-  </button>
 
   <script>
     const EXEC_URL =
@@ -492,19 +244,10 @@
     ];
 
     const ACTIVE_APP_STORAGE_KEY = 'planrapiku_active_app';
-    const LAST_ROUTE_STORAGE_KEY = 'planrapiku_last_route';
 
     const frame = document.getElementById('portalFrame');
     const loadingScreen = document.getElementById('loadingScreen');
     const loadingMessage = document.getElementById('loadingMessage');
-
-    const wpfEl = document.getElementById('wrapperProductFallback');
-    const wpfBackBtn = document.getElementById('wpfBackBtn');
-    const wpfHeaderTitle = document.getElementById('wpfHeaderTitle');
-    const wpfTitle = document.getElementById('wpfTitle');
-    const wpfDesc = document.getElementById('wpfDesc');
-    const wpfLoginBtn = document.getElementById('wpfLoginBtn');
-    const wpfCatalogBtn = document.getElementById('wpfCatalogBtn');
 
     const productView = document.getElementById('productView');
     const productFrame = document.getElementById('productFrame');
@@ -512,7 +255,6 @@
     const backToPortal = document.getElementById('backToPortal');
 
     let activeAppUrl = '';
-    let currentProductSlug = '';
     let loadingTimer = null;
     let loadingStartedAt = 0;
 
@@ -544,40 +286,6 @@
       try {
         sessionStorage.removeItem(key);
       } catch (error) {}
-    }
-
-    function saveLastProductRoute(slug) {
-      const normalizedSlug = String(slug || '').trim().toLowerCase();
-      if (!normalizedSlug) return;
-      currentProductSlug = normalizedSlug.slice(0, 120);
-      writePersistentStorage(
-        LAST_ROUTE_STORAGE_KEY,
-        JSON.stringify({
-          page: 'product',
-          slug: currentProductSlug,
-          savedAt: new Date().toISOString()
-        })
-      );
-    }
-
-    function readLastProductRoute() {
-      try {
-        const raw = readPersistentStorage(LAST_ROUTE_STORAGE_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (!parsed || parsed.page !== 'product' || !parsed.slug) return null;
-        return {
-          page: 'product',
-          slug: String(parsed.slug).trim().toLowerCase().slice(0, 120)
-        };
-      } catch (error) {
-        return null;
-      }
-    }
-
-    function clearLastProductRoute() {
-      currentProductSlug = '';
-      removePersistentStorage(LAST_ROUTE_STORAGE_KEY);
     }
 
     function isValidPlanrapikuAppUrl(rawUrl) {
@@ -615,12 +323,15 @@
         if (!raw) return '';
         const parsed = JSON.parse(raw);
         if (!parsed || !parsed.url) return '';
+        const validUrl = isValidPlanrapikuAppUrl(parsed.url);
+        if (!validUrl) return '';
+
         const normalizedExpected = String(expectedSlug || '').trim().toLowerCase();
         const normalizedSavedSlug = String(parsed.slug || '').trim().toLowerCase();
         if (normalizedExpected && normalizedSavedSlug && normalizedSavedSlug !== normalizedExpected) {
           return '';
         }
-        return isValidPlanrapikuAppUrl(parsed.url);
+        return validUrl;
       } catch (error) {
         return '';
       }
@@ -642,49 +353,6 @@
         .join(' ');
     }
 
-    function hideWrapperProductFallback() {
-      wpfEl.classList.remove('active');
-    }
-
-    function showWrapperProductFallback(slug) {
-      const label = formatSlugLabel(slug);
-      wpfHeaderTitle.textContent = label;
-      wpfTitle.textContent = label;
-      wpfDesc.textContent =
-        'Halaman detail untuk modul "' +
-        label +
-        '" siap dibuka melalui portal Planrapiku.';
-      wpfEl.classList.add('active');
-    }
-
-    function navigateWrapperToPage(targetPage) {
-      hideWrapperProductFallback();
-      if (targetPage === 'catalog') {
-        clearLastProductRoute();
-      }
-      const params = new URLSearchParams();
-      params.set('page', targetPage);
-      try {
-        history.pushState(
-          null,
-          '',
-          location.pathname + '?page=' + encodeURIComponent(targetPage)
-        );
-      } catch (error) {}
-      loadPage(params);
-    }
-
-    wpfBackBtn.addEventListener('click', function() {
-      navigateWrapperToPage('catalog');
-    });
-    wpfCatalogBtn.addEventListener('click', function() {
-      navigateWrapperToPage('catalog');
-    });
-    wpfLoginBtn.addEventListener('click', function() {
-      navigateWrapperToPage('login');
-    });
-
-    // Pesan loading berdasarkan halaman
     function getLoadingMessage(page) {
       const messages = {
         catalog: 'Menyiapkan katalog produk...',
@@ -694,14 +362,11 @@
         admin: 'Menyiapkan admin panel...',
         app: 'Membuka aplikasi produk...'
       };
-
       return messages[page] || 'Menyiapkan portal...';
     }
 
-    // Menampilkan loading
     function showLoading(page) {
       clearTimeout(loadingTimer);
-
       loadingStartedAt = Date.now();
       loadingMessage.textContent = getLoadingMessage(page);
       loadingScreen.classList.remove('hidden');
@@ -711,10 +376,8 @@
       }, 10000);
     }
 
-    // Menyembunyikan loading setelah iframe selesai
     function hideLoading() {
       clearTimeout(loadingTimer);
-
       const elapsed = Date.now() - loadingStartedAt;
       const remaining = Math.max(0, 350 - elapsed);
 
@@ -723,52 +386,31 @@
       }, remaining);
     }
 
-    // Membaca parameter URL GitHub (dengan pemulihan rute produk di PWA)
     function getRouteParams() {
       const current = new URLSearchParams(location.search);
       const params = new URLSearchParams();
 
-      let page = current.get('page') || '';
-      let slug = current.get('slug') || '';
-
-      // Saat PWA dibuka ulang setelah dihapus dari recent apps, URL sering kembali ke kosong atau start_url (?page=catalog)
-      if (!page || page === 'catalog') {
-        const savedRoute = readLastProductRoute();
-        if (savedRoute && savedRoute.page === 'product' && savedRoute.slug) {
-          page = savedRoute.page;
-          slug = savedRoute.slug;
-          try {
-            history.replaceState(
-              null,
-              '',
-              location.pathname + '?page=product&slug=' + encodeURIComponent(slug)
-            );
-          } catch (error) {}
-        } else if (!page) {
-          page = 'catalog';
-        }
-      }
-
+      let page = current.get('page') || 'catalog';
       if (!ALLOWED_PAGES.includes(page)) {
         page = 'catalog';
       }
 
       params.set('page', page);
 
-      if ((page === 'product' || page === 'app') && slug) {
-        params.set('slug', slug.slice(0, 120));
+      if (page === 'product' || page === 'app') {
+        const slug = current.get('slug') || '';
+        if (slug) {
+          params.set('slug', slug.slice(0, 120));
+        }
       }
 
       return params;
     }
 
-    // Memuat halaman Portal atau aplikasi produk
     function loadPage(params) {
       const page = params.get('page') || 'catalog';
       const slugParam = params.get('slug') || '';
-      hideWrapperProductFallback();
 
-      // Jika halaman yang diminta adalah aplikasi produk
       if (page === 'app') {
         const resolvedUrl = activeAppUrl || readActiveApp(slugParam);
 
@@ -776,15 +418,9 @@
           clearActiveApp();
           const fallback = new URLSearchParams();
           fallback.set('page', 'catalog');
-
           try {
-            history.replaceState(
-              null,
-              '',
-              location.pathname + '?page=catalog'
-            );
+            history.replaceState(null, '', location.pathname + '?page=catalog');
           } catch (error) {}
-
           loadPage(fallback);
           return;
         }
@@ -793,30 +429,19 @@
         saveActiveApp(slugParam, activeAppUrl);
         showLoading('app');
 
-        // Sembunyikan Portal, tampilkan Product Viewer
         frame.style.display = 'none';
         productView.classList.add('active');
+        productTitle.textContent = formatSlugLabel(slugParam || 'Planrapiku');
 
-        const titleSlug = slugParam || 'Planrapiku';
-        productTitle.textContent = formatSlugLabel(titleSlug);
-
-        if (productFrame.src !== activeAppUrl) {
+        const currentSrc = productFrame.getAttribute('src') || '';
+        if (!currentSrc || currentSrc === 'about:blank' || currentSrc !== activeAppUrl) {
           productFrame.src = activeAppUrl;
         } else {
           hideLoading();
         }
-
         return;
       }
 
-      // Sinkronkan rute produk terakhir untuk pemulihan PWA
-      if (page === 'product' && slugParam) {
-        saveLastProductRoute(slugParam);
-      } else if (page === 'catalog') {
-        clearLastProductRoute();
-      }
-
-      // Untuk halaman Portal biasa
       clearActiveApp();
       productView.classList.remove('active');
       productFrame.src = 'about:blank';
@@ -832,61 +457,38 @@
       frame.src = url.toString();
     }
 
-    // Pastikan rute produk tetap tersimpan saat PWA keluar ke home / ditutup paksa
-    function persistCurrentProductBeforeSuspend() {
-      if (currentProductSlug) {
-        saveLastProductRoute(currentProductSlug);
-        return;
-      }
-      try {
-        const q = new URLSearchParams(location.search);
-        if (q.get('page') === 'product' && q.get('slug')) {
-          saveLastProductRoute(q.get('slug'));
-        }
-      } catch (error) {}
-    }
-
-    window.addEventListener('pagehide', persistCurrentProductBeforeSuspend);
-    document.addEventListener('visibilitychange', function() {
-      if (document.visibilityState === 'hidden') {
-        persistCurrentProductBeforeSuspend();
-      }
-    });
-
-    // Ketika iframe Portal selesai dimuat
     frame.addEventListener('load', function() {
       if (frame.style.display !== 'none') {
         hideLoading();
       }
     });
 
-    // Ketika iframe aplikasi produk selesai dimuat
     productFrame.addEventListener('load', function() {
       if (productView.classList.contains('active')) {
         hideLoading();
       }
     });
 
-    // Membuka halaman berdasarkan URL awal
     loadPage(getRouteParams());
 
-    // Navigasi browser Back dan Forward
     window.addEventListener('popstate', function() {
       loadPage(getRouteParams());
     });
 
-    // Tombol kembali dari aplikasi produk ke Portal
     backToPortal.addEventListener('click', function() {
       clearActiveApp();
-      navigateWrapperToPage('catalog');
+      const params = new URLSearchParams();
+      params.set('page', 'catalog');
+      try {
+        history.pushState(null, '', location.pathname + '?page=catalog');
+      } catch (error) {}
+      loadPage(params);
     });
 
-    // Menerima perintah navigasi dari Apps Script
     window.addEventListener('message', function(event) {
       const data = event.data;
       if (!data || data.type !== 'navigate') return;
 
-      // Validasi asal origin (mengizinkan domain Google Apps Script / usercontent)
       let isAllowedOrigin = false;
       try {
         const originUrl = new URL(event.origin || '');
@@ -914,12 +516,6 @@
         params.set('slug', slug);
       }
 
-      if (data.page === 'product' && slug) {
-        saveLastProductRoute(slug);
-      } else if (data.page === 'catalog') {
-        clearLastProductRoute();
-      }
-
       if (data.page === 'app') {
         const validatedAppUrl = isValidPlanrapikuAppUrl(data.appUrl);
         if (!validatedAppUrl) return;
@@ -929,108 +525,14 @@
         clearActiveApp();
       }
 
-      // Tampilkan loading segera agar transisi (termasuk logout) terasa responsif
       showLoading(data.page);
 
       try {
-        history.pushState(
-          null,
-          '',
-          location.pathname + '?' + params.toString()
-        );
+        history.pushState(null, '', location.pathname + '?' + params.toString());
       } catch (error) {}
 
       loadPage(params);
     });
-
-    // =====================================
-    // PLANRAPIKU PWA - SERVICE WORKER
-    // =====================================
-
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", async function() {
-        try {
-          const registration =
-            await navigator.serviceWorker.register("./sw.js");
-
-          console.log(
-            "Planrapiku Service Worker aktif:",
-            registration.scope
-          );
-        } catch (error) {
-          console.error(
-            "Planrapiku Service Worker gagal:",
-            error
-          );
-        }
-      });
-    }
-
-    // =====================================
-    // PLANRAPIKU - INSTALL APP
-    // =====================================
-
-    let deferredInstallPrompt = null;
-
-    const installButton =
-      document.getElementById("installAppButton");
-
-    function isAppInstalled() {
-      return (
-        window.matchMedia(
-          "(display-mode: standalone)"
-        ).matches ||
-        window.navigator.standalone === true
-      );
-    }
-
-    if (isAppInstalled()) {
-      installButton.classList.remove("visible");
-    }
-
-    window.addEventListener(
-      "beforeinstallprompt",
-      function(event) {
-        event.preventDefault();
-        deferredInstallPrompt = event;
-
-        if (!isAppInstalled()) {
-          installButton.classList.add("visible");
-        }
-      }
-    );
-
-    installButton.addEventListener(
-      "click",
-      async function() {
-        if (!deferredInstallPrompt) return;
-
-        deferredInstallPrompt.prompt();
-
-        const choice =
-          await deferredInstallPrompt.userChoice;
-
-        console.log(
-          "Pilihan instalasi:",
-          choice.outcome
-        );
-
-        deferredInstallPrompt = null;
-        installButton.classList.remove("visible");
-      }
-    );
-
-    window.addEventListener(
-      "appinstalled",
-      function() {
-        installButton.classList.remove("visible");
-        deferredInstallPrompt = null;
-
-        console.log(
-          "Planrapiku berhasil diinstal!"
-        );
-      }
-    );
   </script>
 
 </body>
