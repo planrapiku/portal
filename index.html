@@ -243,6 +243,8 @@
       'app'
     ];
 
+    const PWA_SLUGS = ['money-snapshot'];
+
     const ACTIVE_APP_STORAGE_KEY = 'planrapiku_active_app';
 
     const frame = document.getElementById('portalFrame');
@@ -412,6 +414,14 @@
       const slugParam = params.get('slug') || '';
 
       if (page === 'app') {
+        const normalizedSlug = String(slugParam || '').trim().toLowerCase();
+        if (normalizedSlug && PWA_SLUGS.includes(normalizedSlug)) {
+          const pwaHref = new URL('./' + encodeURIComponent(normalizedSlug) + '/', location.href).href;
+          showLoading('app');
+          location.href = pwaHref;
+          return;
+        }
+
         const resolvedUrl = activeAppUrl || readActiveApp(slugParam);
 
         if (!resolvedUrl) {
@@ -517,6 +527,14 @@
       }
 
       if (data.page === 'app') {
+        const normalizedSlug = String(slug || '').trim().toLowerCase();
+        if (normalizedSlug && PWA_SLUGS.includes(normalizedSlug)) {
+          const pwaHref = new URL('./' + encodeURIComponent(normalizedSlug) + '/', location.href).href;
+          showLoading('app');
+          location.href = pwaHref;
+          return;
+        }
+
         const validatedAppUrl = isValidPlanrapikuAppUrl(data.appUrl);
         if (!validatedAppUrl) return;
         activeAppUrl = validatedAppUrl;
