@@ -1,7 +1,7 @@
 {
-  "name": "Planrapiku — Money Snapshot",
-  "short_name": "Money Snapshot",
-  "description": "Aplikasi Money Snapshot dari Planrapiku Personal Life System",
+  "name": "Planrapiku — Buy Later",
+  "short_name": "Buy Later",
+  "description": "Aplikasi Buy Later dari Planrapiku Personal Life System",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
