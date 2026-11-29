@@ -1,7 +1,7 @@
 {
-  "name": "Planrapiku — Money Snapshot",
-  "short_name": "Money Snapshot",
-  "description": "Aplikasi Money Snapshot dari Planrapiku Personal Life System",
+  "name": "Planrapiku — Brain Library",
+  "short_name": "Brain Library",
+  "description": "Aplikasi Brain Library dari Planrapiku Personal Life System",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
