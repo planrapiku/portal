@@ -492,6 +492,7 @@
     ];
 
     const ACTIVE_APP_STORAGE_KEY = 'planrapiku_active_app';
+    const LAST_ROUTE_STORAGE_KEY = 'planrapiku_last_route';
 
     const frame = document.getElementById('portalFrame');
     const loadingScreen = document.getElementById('loadingScreen');
@@ -542,6 +543,38 @@
       try {
         sessionStorage.removeItem(key);
       } catch (error) {}
+    }
+
+    function saveLastProductRoute(slug) {
+      const normalizedSlug = String(slug || '').trim().toLowerCase();
+      if (!normalizedSlug) return;
+      writePersistentStorage(
+        LAST_ROUTE_STORAGE_KEY,
+        JSON.stringify({
+          page: 'product',
+          slug: normalizedSlug.slice(0, 120),
+          savedAt: new Date().toISOString()
+        })
+      );
+    }
+
+    function readLastProductRoute() {
+      try {
+        const raw = readPersistentStorage(LAST_ROUTE_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.page !== 'product' || !parsed.slug) return null;
+        return {
+          page: 'product',
+          slug: String(parsed.slug).trim().toLowerCase().slice(0, 120)
+        };
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function clearLastProductRoute() {
+      removePersistentStorage(LAST_ROUTE_STORAGE_KEY);
     }
 
     function isValidPlanrapikuAppUrl(rawUrl) {
@@ -623,6 +656,9 @@
 
     function navigateWrapperToPage(targetPage) {
       hideWrapperProductFallback();
+      if (targetPage === 'catalog') {
+        clearLastProductRoute();
+      }
       const params = new URLSearchParams();
       params.set('page', targetPage);
       try {
@@ -684,12 +720,30 @@
       }, remaining);
     }
 
-    // Membaca parameter URL GitHub
+    // Membaca parameter URL GitHub (dengan pemulihan rute produk di PWA)
     function getRouteParams() {
       const current = new URLSearchParams(location.search);
       const params = new URLSearchParams();
 
-      let page = current.get('page') || 'catalog';
+      let page = current.get('page') || '';
+      let slug = current.get('slug') || '';
+
+      if (!page || page === 'catalog') {
+        const savedRoute = readLastProductRoute();
+        if (savedRoute && savedRoute.page === 'product' && savedRoute.slug) {
+          page = savedRoute.page;
+          slug = savedRoute.slug;
+          try {
+            history.replaceState(
+              null,
+              '',
+              location.pathname + '?page=product&slug=' + encodeURIComponent(slug)
+            );
+          } catch (error) {}
+        } else if (!page) {
+          page = 'catalog';
+        }
+      }
 
       if (!ALLOWED_PAGES.includes(page)) {
         page = 'catalog';
@@ -697,11 +751,8 @@
 
       params.set('page', page);
 
-      if (page === 'product' || page === 'app') {
-        const slug = current.get('slug') || '';
-        if (slug) {
-          params.set('slug', slug.slice(0, 120));
-        }
+      if ((page === 'product' || page === 'app') && slug) {
+        params.set('slug', slug.slice(0, 120));
       }
 
       return params;
@@ -710,11 +761,11 @@
     // Memuat halaman Portal atau aplikasi produk
     function loadPage(params) {
       const page = params.get('page') || 'catalog';
+      const slugParam = params.get('slug') || '';
       hideWrapperProductFallback();
 
       // Jika halaman yang diminta adalah aplikasi produk
       if (page === 'app') {
-        const slugParam = params.get('slug') || '';
         const resolvedUrl = activeAppUrl || readActiveApp(slugParam);
 
         if (!resolvedUrl) {
@@ -752,6 +803,13 @@
         }
 
         return;
+      }
+
+      // Sinkronkan rute produk terakhir untuk pemulihan PWA
+      if (page === 'product' && slugParam) {
+        saveLastProductRoute(slugParam);
+      } else if (page === 'catalog') {
+        clearLastProductRoute();
       }
 
       // Untuk halaman Portal biasa
@@ -829,6 +887,12 @@
 
       if (slug) {
         params.set('slug', slug);
+      }
+
+      if (data.page === 'product' && slug) {
+        saveLastProductRoute(slug);
+      } else if (data.page === 'catalog') {
+        clearLastProductRoute();
       }
 
       if (data.page === 'app') {
