@@ -123,6 +123,71 @@
       color: #F2EFE9;
     }
 
+    /* FLOATING PORTAL NAV PILL (MEMBER / KATALOG + BISA DISEMBUNYIKAN) */
+    #portalNavPill {
+      position: fixed;
+      left: 16px;
+      bottom: 18px;
+      z-index: 10000;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 168, 83, 0.5);
+      background: rgba(46, 43, 40, 0.92);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    #portalNavPill.collapsed .portal-nav-links {
+      display: none;
+    }
+
+    .portal-nav-links {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .portal-nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      color: #F2EFE9;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .portal-nav-link.member {
+      background: rgba(212, 168, 83, 0.16);
+      color: #E2BD75;
+    }
+
+    .portal-nav-link:hover {
+      background: rgba(212, 168, 83, 0.25);
+    }
+
+    #togglePortalNavBtn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 0;
+      background: #4A443D;
+      color: #D4A853;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* FLOATING INSTALL BUTTON (HANYA MUNCUL DI BROWSER SEBELUM DIINSTAL) */
     #installBtn {
       position: fixed;
       right: 18px;
@@ -168,11 +233,25 @@
       <p class="gate-desc" id="gateDesc">
         Memeriksa sesi dan hak akses modul Money Snapshot...
       </p>
-      <div class="gate-actions">
-        <a href="../?page=login" class="btn-primary" id="portalActionLink">Login Akun</a>
-        <a href="../?page=product&slug=money-snapshot" class="btn-secondary">Halaman Produk &amp; Checkout</a>
+      <div class="gate-actions" id="gateActions">
+        <a href="../?page=login" class="btn-primary" id="portalActionLink">Login / Cek Akses</a>
+        <a href="../?page=product&slug=money-snapshot" class="btn-secondary" id="productActionLink">Halaman Produk &amp; Checkout</a>
       </div>
     </div>
+  </div>
+
+  <div id="portalNavPill" aria-label="Navigasi Portal">
+    <div class="portal-nav-links">
+      <a href="../?page=member" class="portal-nav-link member">← Member</a>
+      <a href="../?page=catalog" class="portal-nav-link">Katalog</a>
+    </div>
+    <button
+      type="button"
+      id="togglePortalNavBtn"
+      title="Sembunyikan atau tampilkan tombol portal"
+      aria-label="Sembunyikan atau tampilkan tombol portal">
+      ×
+    </button>
   </div>
 
   <button type="button" id="installBtn">
@@ -198,6 +277,15 @@
       const gateTitle = document.getElementById('gateTitle');
       const gateDesc = document.getElementById('gateDesc');
       const portalActionLink = document.getElementById('portalActionLink');
+      const portalNavPill = document.getElementById('portalNavPill');
+      const togglePortalNavBtn = document.getElementById('togglePortalNavBtn');
+
+      if (togglePortalNavBtn && portalNavPill) {
+        togglePortalNavBtn.addEventListener('click', function() {
+          const isCollapsed = portalNavPill.classList.toggle('collapsed');
+          togglePortalNavBtn.textContent = isCollapsed ? '☰' : '×';
+        });
+      }
 
       function readStorage(key) {
         try {
@@ -330,66 +418,3 @@
                 userId: parsedUser && parsedUser.user_id ? String(parsedUser.user_id) : '',
                 cachedAt: new Date().toISOString(),
                 products: liveRes.products
-              })
-            );
-          } catch (e) {}
-
-          const found = liveRes.products.find(function(item) {
-            return String(item.slug || '').trim().toLowerCase() === PRODUCT_SLUG;
-          });
-
-          if (found && found.hasAccess && found.appUrl) {
-            launchProductApp(found.appUrl);
-            return;
-          }
-
-          showLockedGate(
-            'Akses Belum Aktif',
-            'Akun Anda belum memiliki akses aktif untuk modul Money Snapshot. Buka halaman produk untuk melihat detail atau checkout.',
-            'Lihat Produk & Checkout',
-            '../?page=product&slug=money-snapshot'
-          );
-          return;
-        }
-
-        showLockedGate(
-          'Perlu Verifikasi Akses',
-          'Sesi login tidak terdeteksi atau perlu diperbarui. Silakan login kembali melalui portal Planrapiku.',
-          'Login Ulang',
-          '../?page=login'
-        );
-      }
-
-      initModuleGate();
-
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function() {
-          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function() {});
-        });
-      }
-
-      let deferredPrompt = null;
-      const installBtn = document.getElementById('installBtn');
-      const isStandalone =
-        window.matchMedia('(display-mode: standalone)').matches ||
-        window.navigator.standalone === true;
-
-      if (!isStandalone) {
-        window.addEventListener('beforeinstallprompt', function(e) {
-          e.preventDefault();
-          deferredPrompt = e;
-          installBtn.classList.add('visible');
-        });
-
-        installBtn.addEventListener('click', async function() {
-          if (!deferredPrompt) return;
-          deferredPrompt.prompt();
-          await deferredPrompt.userChoice;
-          deferredPrompt = null;
-          installBtn.classList.remove('visible');
-        });
-      }
-    })();
-  </script>
-</body>
-</html>
