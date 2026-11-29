@@ -1,7 +1,7 @@
 {
-  "name": "Planrapiku — Money Snapshot",
-  "short_name": "Money Snapshot",
-  "description": "Aplikasi Money Snapshot dari Planrapiku Personal Life System",
+  "name": "Planrapiku — Travel Planner",
+  "short_name": "Travel Planner",
+  "description": "Aplikasi Travel Planner dari Planrapiku Personal Life System",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
