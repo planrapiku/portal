@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daily Execution | Planrapiku</title>
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#2E2B28">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Daily Execution">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #2E2B28;
+      color: #F2EFE9;
+      font-family: Arial, sans-serif;
+    }
+
+    #appFrame {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #F2EFE9;
+    }
+
+    #appFrame.active {
+      display: block;
+    }
+
+    #gateScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #2E2B28;
+    }
+
+    #gateScreen.hidden {
+      display: none;
+    }
+
+    .gate-card {
+      width: min(420px, 100%);
+      padding: 28px 24px;
+      border-radius: 18px;
+      background: #38332E;
+      border: 1px solid rgba(212, 168, 83, 0.25);
+      text-align: center;
+    }
+
+    .gate-icon {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 16px;
+      border-radius: 16px;
+      object-fit: cover;
+      border: 1px solid #D4A853;
+    }
+
+    .gate-badge {
+      margin: 0 0 8px;
+      color: #D4A853;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .gate-title {
+      margin: 0 0 10px;
+      font-size: 22px;
+    }
+
+    .gate-desc {
+      margin: 0 0 22px;
+      color: #C8C1B6;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .gate-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-primary, .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 0;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: #D4A853;
+      color: #2E2B28;
+    }
+
+    .btn-secondary {
+      background: #4A443D;
+      color: #F2EFE9;
+    }
+
+    /* FLOATING PORTAL NAV PILL (MEMBER / KATALOG + BISA DISEMBUNYIKAN) */
+    #portalNavPill {
+      position: fixed;
+      left: 16px;
+      bottom: 18px;
+      z-index: 10002;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 168, 83, 0.65);
+      background: rgba(46, 43, 40, 0.95);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    #portalNavPill.collapsed .portal-nav-links {
+      display: none;
+    }
+
+    .portal-nav-links {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .portal-nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      color: #F2EFE9;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .portal-nav-link.member {
+      background: rgba(212, 168, 83, 0.18);
+      color: #E2BD75;
+    }
+
+    .portal-nav-link:hover {
+      background: rgba(212, 168, 83, 0.28);
+    }
+
+    #togglePortalNavBtn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 0;
+      background: #4A443D;
+      color: #D4A853;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* FLOATING INSTALL BUTTON (HANYA MUNCUL DI BROWSER SEBELUM DIINSTAL) */
+    #installBtn {
+      position: fixed;
+      right: 18px;
+      bottom: 84px;
+      z-index: 10001;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid #D4A853;
+      background: #2E2B28;
+      color: #F2EFE9;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+      cursor: pointer;
+    }
+
+    #installBtn.visible {
+      display: inline-flex;
+    }
+
+    #installBtn .install-icon {
+      color: #D4A853;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <iframe
+    id="appFrame"
+    title="Daily Execution"
+    allow="clipboard-read; clipboard-write">
+  </iframe>
+
+  <div id="gateScreen">
+    <div class="gate-card">
+      <img src="./icons/icon-192.png" alt="Daily Execution" class="gate-icon">
+      <p class="gate-badge">PLANRAPIKU MODULE</p>
+      <h1 class="gate-title" id="gateTitle">Daily Execution</h1>
+      <p class="gate-desc" id="gateDesc">
+        Memeriksa sesi dan hak akses modul Daily Execution...
+      </p>
+      <div class="gate-actions" id="gateActions">
+        <a href="../?page=login" class="btn-primary" id="portalActionLink">Login / Cek Akses</a>
+        <a href="../?page=product&slug=daily-execution" class="btn-secondary" id="productActionLink">Halaman Produk &amp; Checkout</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="portalNavPill" aria-label="Navigasi Portal">
+    <div class="portal-nav-links">
+      <a href="../?page=member" class="portal-nav-link member">← Member</a>
+      <a href="../?page=catalog" class="portal-nav-link">Katalog</a>
+    </div>
+    <button
+      type="button"
+      id="togglePortalNavBtn"
+      title="Sembunyikan atau tampilkan tombol portal"
+      aria-label="Sembunyikan atau tampilkan tombol portal">
+      ×
+    </button>
+  </div>
+
+  <button type="button" id="installBtn">
+    <span class="install-icon">↓</span>
+    <span>Install Daily Execution</span>
+  </button>
+
+  <script>
+    (function() {
+      const PRODUCT_SLUG = 'daily-execution';
+      const DEFAULT_APP_URL = 'https://planrapiku-daily-execution.ai.studio/';
+      const EXEC_URL =
+        'https://script.google.com/macros/s/AKfycbw0XqLE7XCgZfAjUFpfzSsvlyOI_KO0tiD0pSVMPSB-p7faizRmY0DgNpFXmmQlTW2Ikg/exec';
+
+      const STORAGE_KEYS = {
+        TOKEN: 'planrapiku_session_token',
+        USER: 'planrapiku_user',
+        ACCESS_CACHE: 'planrapiku_access_cache'
+      };
+
+      const appFrame = document.getElementById('appFrame');
+      const gateScreen = document.getElementById('gateScreen');
+      const gateTitle = document.getElementById('gateTitle');
+      const gateDesc = document.getElementById('gateDesc');
+      const portalActionLink = document.getElementById('portalActionLink');
+      const portalNavPill = document.getElementById('portalNavPill');
+      const togglePortalNavBtn = document.getElementById('togglePortalNavBtn');
+
+      if (togglePortalNavBtn && portalNavPill) {
+        togglePortalNavBtn.addEventListener('click', function() {
+          const isCollapsed = portalNavPill.classList.toggle('collapsed');
+          togglePortalNavBtn.textContent = isCollapsed ? '☰' : '×';
+        });
+      }
+
+      function readStorage(key) {
+        try {
+          const v = localStorage.getItem(key);
+          if (v !== null && v !== '') return v;
+        } catch (e) {}
+        try {
+          const s = sessionStorage.getItem(key);
+          if (s !== null && s !== '') return s;
+        } catch (e) {}
+        return '';
+      }
+
+      function writeStorage(key, value) {
+        try { localStorage.setItem(key, value); } catch (e) {}
+        try { sessionStorage.setItem(key, value); } catch (e) {}
+      }
+
+      function isValidAppUrl(raw) {
+        try {
+          const u = new URL(String(raw || '').trim());
+          return u.protocol === 'https:' && /^planrapiku-[a-z0-9-]+\.ai\.studio$/i.test(u.hostname)
+            ? u.href
+            : '';
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function launchProductApp(targetUrl) {
+        const finalUrl = isValidAppUrl(targetUrl) || DEFAULT_APP_URL;
+        gateScreen.classList.add('hidden');
+        appFrame.classList.add('active');
+        if (appFrame.src !== finalUrl) {
+          appFrame.src = finalUrl;
+        }
+      }
+
+      function showLockedGate(title, message, primaryText, primaryHref) {
+        appFrame.classList.remove('active');
+        gateScreen.classList.remove('hidden');
+        gateTitle.textContent = title;
+        gateDesc.textContent = message;
+        portalActionLink.textContent = primaryText;
+        portalActionLink.href = primaryHref;
+      }
+
+      function findProductInCache(cacheObj) {
+        if (!cacheObj || !Array.isArray(cacheObj.products)) return null;
+        return cacheObj.products.find(function(item) {
+          return String(item.slug || '').trim().toLowerCase() === PRODUCT_SLUG;
+        }) || null;
+      }
+
+      function checkAccessViaJsonp(token) {
+        return new Promise(function(resolve) {
+          const cbName = 'prAccessCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+          const script = document.createElement('script');
+          let done = false;
+
+          const timer = setTimeout(function() {
+            if (done) return;
+            done = true;
+            cleanup();
+            resolve(null);
+          }, 8000);
+
+          function cleanup() {
+            clearTimeout(timer);
+            try { delete window[cbName]; } catch (e) {}
+            if (script.parentNode) script.parentNode.removeChild(script);
+          }
+
+          window[cbName] = function(data) {
+            if (done) return;
+            done = true;
+            cleanup();
+            resolve(data || null);
+          };
+
+          const url = new URL(EXEC_URL);
+          url.searchParams.set('action', 'getCatalogWithAccess');
+          url.searchParams.set('token', token);
+          url.searchParams.set('callback', cbName);
+
+          script.src = url.toString();
+          script.onerror = function() {
+            if (done) return;
+            done = true;
+            cleanup();
+            resolve(null);
+          };
+          document.body.appendChild(script);
+        });
+      }
+
+      function saveAccessCache(products) {
+        try {
+          const rawUser = readStorage(STORAGE_KEYS.USER);
+          const parsedUser = rawUser ? JSON.parse(rawUser) : null;
+          writeStorage(
+            STORAGE_KEYS.ACCESS_CACHE,
+            JSON.stringify({
+              userId: parsedUser && parsedUser.user_id ? String(parsedUser.user_id) : '',
+              cachedAt: new Date().toISOString(),
+              products: products
+            })
+          );
+        } catch (e) {}
+      }
+
+      async function initModuleGate() {
+        const token = String(readStorage(STORAGE_KEYS.TOKEN) || '').trim();
+        let cached = null;
+
+        try {
+          const rawCache = readStorage(STORAGE_KEYS.ACCESS_CACHE);
+          if (rawCache) cached = JSON.parse(rawCache);
+        } catch (e) {}
+
+        const cachedItem = findProductInCache(cached);
+        if (token && cachedItem && cachedItem.hasAccess) {
+          launchProductApp(cachedItem.appUrl);
+          // Segarkan cache di latar belakang tanpa mengganggu layar aplikasi
+          checkAccessViaJsonp(token).then(function(liveRes) {
+            if (liveRes && liveRes.authenticated && Array.isArray(liveRes.products)) {
+              saveAccessCache(liveRes.products);
+            }
+          });
+          return;
+        }
+
+        if (!token) {
+          showLockedGate(
+            'Login Diperlukan',
+            'Silakan login ke akun Planrapiku Anda terlebih dahulu untuk memeriksa akses modul Daily Execution.',
+            'Login Akun',
+            '../?page=login'
+          );
+          return;
+        }
+
+        const liveRes = await checkAccessViaJsonp(token);
+        if (liveRes && liveRes.authenticated && Array.isArray(liveRes.products)) {
+          saveAccessCache(liveRes.products);
+
+          const found = liveRes.products.find(function(item) {
+            return String(item.slug || '').trim().toLowerCase() === PRODUCT_SLUG;
+          });
+
+          if (found && found.hasAccess) {
+            launchProductApp(found.appUrl);
+            return;
+          }
+
+          showLockedGate(
+            'Akses Belum Aktif',
+            'Akun Anda belum memiliki akses aktif untuk modul Daily Execution. Buka halaman produk untuk melihat detail atau checkout.',
+            'Lihat Produk & Checkout',
+            '../?page=product&slug=daily-execution'
+          );
+          return;
+        }
+
+        showLockedGate(
+          'Perlu Verifikasi Akses',
+          'Sesi login tidak terdeteksi atau perlu diperbarui. Silakan login kembali melalui portal Planrapiku.',
+          'Login Ulang',
+          '../?page=login'
+        );
+      }
+
+      initModuleGate();
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function() {
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function() {});
+        });
+      }
+
+      let deferredPrompt = null;
+      const installBtn = document.getElementById('installBtn');
+      const isStandalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+
+      if (!isStandalone) {
+        window.addEventListener('beforeinstallprompt', function(e) {
+          e.preventDefault();
+          deferredPrompt = e;
+          installBtn.classList.add('visible');
+        });
+
+        installBtn.addEventListener('click', async function() {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          installBtn.classList.remove('visible');
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
