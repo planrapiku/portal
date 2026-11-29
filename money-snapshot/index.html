@@ -30,6 +30,7 @@
       display: none;
       position: fixed;
       inset: 0;
+      z-index: 1;
       width: 100%;
       height: 100%;
       border: 0;
@@ -43,6 +44,7 @@
     #gateScreen {
       position: fixed;
       inset: 0;
+      z-index: 2;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -128,16 +130,16 @@
       position: fixed;
       left: 16px;
       bottom: 18px;
-      z-index: 10000;
+      z-index: 10002;
       display: inline-flex;
       align-items: center;
       gap: 6px;
       padding: 6px 8px;
       border-radius: 999px;
-      border: 1px solid rgba(212, 168, 83, 0.5);
-      background: rgba(46, 43, 40, 0.92);
+      border: 1px solid rgba(212, 168, 83, 0.65);
+      background: rgba(46, 43, 40, 0.95);
       backdrop-filter: blur(8px);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
     }
 
     #portalNavPill.collapsed .portal-nav-links {
@@ -164,12 +166,12 @@
     }
 
     .portal-nav-link.member {
-      background: rgba(212, 168, 83, 0.16);
+      background: rgba(212, 168, 83, 0.18);
       color: #E2BD75;
     }
 
     .portal-nav-link:hover {
-      background: rgba(212, 168, 83, 0.25);
+      background: rgba(212, 168, 83, 0.28);
     }
 
     #togglePortalNavBtn {
@@ -262,7 +264,7 @@
   <script>
     (function() {
       const PRODUCT_SLUG = 'money-snapshot';
-      const DEFAULT_APP_URL = 'https://planrapiku-money-snapshot.ai.studio/';
+      const DEFAULT_APP_URL = 'https://planrapiku-money-snapshot-sh.ai.studio/';
       const EXEC_URL =
         'https://script.google.com/macros/s/AKfycbw0XqLE7XCgZfAjUFpfzSsvlyOI_KO0tiD0pSVMPSB-p7faizRmY0DgNpFXmmQlTW2Ikg/exec';
 
@@ -382,6 +384,21 @@
         });
       }
 
+      function saveAccessCache(products) {
+        try {
+          const rawUser = readStorage(STORAGE_KEYS.USER);
+          const parsedUser = rawUser ? JSON.parse(rawUser) : null;
+          writeStorage(
+            STORAGE_KEYS.ACCESS_CACHE,
+            JSON.stringify({
+              userId: parsedUser && parsedUser.user_id ? String(parsedUser.user_id) : '',
+              cachedAt: new Date().toISOString(),
+              products: products
+            })
+          );
+        } catch (e) {}
+      }
+
       async function initModuleGate() {
         const token = String(readStorage(STORAGE_KEYS.TOKEN) || '').trim();
         let cached = null;
@@ -392,8 +409,14 @@
         } catch (e) {}
 
         const cachedItem = findProductInCache(cached);
-        if (token && cachedItem && cachedItem.hasAccess && cachedItem.appUrl) {
+        if (token && cachedItem && cachedItem.hasAccess) {
           launchProductApp(cachedItem.appUrl);
+          // Segarkan cache di latar belakang tanpa mengganggu layar aplikasi
+          checkAccessViaJsonp(token).then(function(liveRes) {
+            if (liveRes && liveRes.authenticated && Array.isArray(liveRes.products)) {
+              saveAccessCache(liveRes.products);
+            }
+          });
           return;
         }
 
@@ -409,12 +432,64 @@
 
         const liveRes = await checkAccessViaJsonp(token);
         if (liveRes && liveRes.authenticated && Array.isArray(liveRes.products)) {
-          try {
-            const rawUser = readStorage(STORAGE_KEYS.USER);
-            const parsedUser = rawUser ? JSON.parse(rawUser) : null;
-            writeStorage(
-              STORAGE_KEYS.ACCESS_CACHE,
-              JSON.stringify({
-                userId: parsedUser && parsedUser.user_id ? String(parsedUser.user_id) : '',
-                cachedAt: new Date().toISOString(),
-                products: liveRes.products
+          saveAccessCache(liveRes.products);
+
+          const found = liveRes.products.find(function(item) {
+            return String(item.slug || '').trim().toLowerCase() === PRODUCT_SLUG;
+          });
+
+          if (found && found.hasAccess) {
+            launchProductApp(found.appUrl);
+            return;
+          }
+
+          showLockedGate(
+            'Akses Belum Aktif',
+            'Akun Anda belum memiliki akses aktif untuk modul Money Snapshot. Buka halaman produk untuk melihat detail atau checkout.',
+            'Lihat Produk & Checkout',
+            '../?page=product&slug=money-snapshot'
+          );
+          return;
+        }
+
+        showLockedGate(
+          'Perlu Verifikasi Akses',
+          'Sesi login tidak terdeteksi atau perlu diperbarui. Silakan login kembali melalui portal Planrapiku.',
+          'Login Ulang',
+          '../?page=login'
+        );
+      }
+
+      initModuleGate();
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function() {
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function() {});
+        });
+      }
+
+      let deferredPrompt = null;
+      const installBtn = document.getElementById('installBtn');
+      const isStandalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+
+      if (!isStandalone) {
+        window.addEventListener('beforeinstallprompt', function(e) {
+          e.preventDefault();
+          deferredPrompt = e;
+          installBtn.classList.add('visible');
+        });
+
+        installBtn.addEventListener('click', async function() {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          installBtn.classList.remove('visible');
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
