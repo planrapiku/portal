@@ -1,7 +1,7 @@
 {
-  "name": "Planrapiku — Money Snapshot",
-  "short_name": "Money Snapshot",
-  "description": "Aplikasi Money Snapshot dari Planrapiku Personal Life System",
+  "name": "Planrapiku — Daily Execution",
+  "short_name": "Daily Execution",
+  "description": "Aplikasi Daily Execution dari Planrapiku Personal Life System",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
