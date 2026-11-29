@@ -1,4 +1,4 @@
-const CACHE_NAME = 'planrapiku-money-snapshot-v1';
+const CACHE_NAME = 'planrapiku-daily-execution-v1';
 const SHELL_ASSETS = [
   './',
   './index.html',
