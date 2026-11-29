@@ -1,1 +1,25 @@
-
+{
+  "name": "Planrapiku — Money Snapshot",
+  "short_name": "Money Snapshot",
+  "description": "Aplikasi Money Snapshot dari Planrapiku Personal Life System",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2E2B28",
+  "theme_color": "#2E2B28",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
