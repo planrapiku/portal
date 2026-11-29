@@ -512,6 +512,7 @@
     const backToPortal = document.getElementById('backToPortal');
 
     let activeAppUrl = '';
+    let currentProductSlug = '';
     let loadingTimer = null;
     let loadingStartedAt = 0;
 
@@ -548,11 +549,12 @@
     function saveLastProductRoute(slug) {
       const normalizedSlug = String(slug || '').trim().toLowerCase();
       if (!normalizedSlug) return;
+      currentProductSlug = normalizedSlug.slice(0, 120);
       writePersistentStorage(
         LAST_ROUTE_STORAGE_KEY,
         JSON.stringify({
           page: 'product',
-          slug: normalizedSlug.slice(0, 120),
+          slug: currentProductSlug,
           savedAt: new Date().toISOString()
         })
       );
@@ -574,6 +576,7 @@
     }
 
     function clearLastProductRoute() {
+      currentProductSlug = '';
       removePersistentStorage(LAST_ROUTE_STORAGE_KEY);
     }
 
@@ -728,6 +731,7 @@
       let page = current.get('page') || '';
       let slug = current.get('slug') || '';
 
+      // Saat PWA dibuka ulang setelah dihapus dari recent apps, URL sering kembali ke kosong atau start_url (?page=catalog)
       if (!page || page === 'catalog') {
         const savedRoute = readLastProductRoute();
         if (savedRoute && savedRoute.page === 'product' && savedRoute.slug) {
@@ -827,6 +831,27 @@
 
       frame.src = url.toString();
     }
+
+    // Pastikan rute produk tetap tersimpan saat PWA keluar ke home / ditutup paksa
+    function persistCurrentProductBeforeSuspend() {
+      if (currentProductSlug) {
+        saveLastProductRoute(currentProductSlug);
+        return;
+      }
+      try {
+        const q = new URLSearchParams(location.search);
+        if (q.get('page') === 'product' && q.get('slug')) {
+          saveLastProductRoute(q.get('slug'));
+        }
+      } catch (error) {}
+    }
+
+    window.addEventListener('pagehide', persistCurrentProductBeforeSuspend);
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'hidden') {
+        persistCurrentProductBeforeSuspend();
+      }
+    });
 
     // Ketika iframe Portal selesai dimuat
     frame.addEventListener('load', function() {
