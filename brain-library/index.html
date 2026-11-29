@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Modul Planrapiku</title>
+  <title>Brain Library | Planrapiku</title>
 
   <link rel="manifest" href="./manifest.webmanifest">
   <meta name="theme-color" content="#2E2B28">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Planrapiku">
+  <meta name="apple-mobile-web-app-title" content="Brain Library">
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
 
@@ -125,7 +125,7 @@
       color: #F2EFE9;
     }
 
-    /* FLOATING PORTAL NAV PILL */
+    /* FLOATING PORTAL NAV PILL (MEMBER / KATALOG + BISA DISEMBUNYIKAN) */
     #portalNavPill {
       position: fixed;
       left: 16px;
@@ -189,7 +189,7 @@
       justify-content: center;
     }
 
-    /* FLOATING INSTALL BUTTON */
+    /* FLOATING INSTALL BUTTON (HANYA MUNCUL DI BROWSER SEBELUM DIINSTAL) */
     #installBtn {
       position: fixed;
       right: 18px;
@@ -223,21 +223,21 @@
 
   <iframe
     id="appFrame"
-    title="Planrapiku Module"
+    title="Brain Library"
     allow="clipboard-read; clipboard-write">
   </iframe>
 
   <div id="gateScreen">
     <div class="gate-card">
-      <img src="./icons/icon-192.png" alt="Modul Planrapiku" class="gate-icon" id="gateIcon">
+      <img src="./icons/icon-192.png" alt="Brain Library" class="gate-icon">
       <p class="gate-badge">PLANRAPIKU MODULE</p>
-      <h1 class="gate-title" id="gateTitle">Planrapiku</h1>
+      <h1 class="gate-title" id="gateTitle">Brain Library</h1>
       <p class="gate-desc" id="gateDesc">
-        Memeriksa sesi dan hak akses modul...
+        Memeriksa sesi dan hak akses modul Brain Library...
       </p>
       <div class="gate-actions" id="gateActions">
         <a href="../?page=login" class="btn-primary" id="portalActionLink">Login / Cek Akses</a>
-        <a href="../?page=product" class="btn-secondary" id="productActionLink">Halaman Produk &amp; Checkout</a>
+        <a href="../?page=product&slug=brain-library" class="btn-secondary" id="productActionLink">Halaman Produk &amp; Checkout</a>
       </div>
     </div>
   </div>
@@ -258,15 +258,13 @@
 
   <button type="button" id="installBtn">
     <span class="install-icon">↓</span>
-    <span id="installBtnLabel">Install Aplikasi</span>
+    <span>Install Brain Library</span>
   </button>
 
   <script>
     (function() {
-      // === UBAH 4 NILAI INI UNTUK TIAP MODUL ===
-      const PRODUCT_SLUG = 'life-dashboard';
-      const APP_TITLE = 'Life Dashboard';
-      const DEFAULT_APP_URL = 'https://planrapiku-life-audit.ai.studio/';
+      const PRODUCT_SLUG = 'brain-library';
+      const DEFAULT_APP_URL = 'https://planrapiku-brain-library.ai.studio/';
       const EXEC_URL =
         'https://script.google.com/macros/s/AKfycbw0XqLE7XCgZfAjUFpfzSsvlyOI_KO0tiD0pSVMPSB-p7faizRmY0DgNpFXmmQlTW2Ikg/exec';
 
@@ -276,22 +274,13 @@
         ACCESS_CACHE: 'planrapiku_access_cache'
       };
 
-      document.title = APP_TITLE + ' | Planrapiku';
       const appFrame = document.getElementById('appFrame');
       const gateScreen = document.getElementById('gateScreen');
-      const gateIcon = document.getElementById('gateIcon');
       const gateTitle = document.getElementById('gateTitle');
       const gateDesc = document.getElementById('gateDesc');
       const portalActionLink = document.getElementById('portalActionLink');
-      const productActionLink = document.getElementById('productActionLink');
-      const installBtnLabel = document.getElementById('installBtnLabel');
       const portalNavPill = document.getElementById('portalNavPill');
       const togglePortalNavBtn = document.getElementById('togglePortalNavBtn');
-
-      if (appFrame) appFrame.title = APP_TITLE;
-      if (gateIcon) gateIcon.alt = APP_TITLE;
-      if (installBtnLabel) installBtnLabel.textContent = 'Install ' + APP_TITLE;
-      if (productActionLink) productActionLink.href = '../?page=product&slug=' + encodeURIComponent(PRODUCT_SLUG);
 
       if (togglePortalNavBtn && portalNavPill) {
         togglePortalNavBtn.addEventListener('click', function() {
@@ -329,16 +318,7 @@
       }
 
       function launchProductApp(targetUrl) {
-        const finalUrl = isValidAppUrl(targetUrl) || isValidAppUrl(DEFAULT_APP_URL);
-        if (!finalUrl) {
-          showLockedGate(
-            'Segera Hadir',
-            'Aplikasi ' + APP_TITLE + ' sedang dalam tahap penyiapan tautan aplikasi.',
-            'Kembali ke Member',
-            '../?page=member'
-          );
-          return;
-        }
+        const finalUrl = isValidAppUrl(targetUrl) || DEFAULT_APP_URL;
         gateScreen.classList.add('hidden');
         appFrame.classList.add('active');
         if (appFrame.src !== finalUrl) {
@@ -431,6 +411,7 @@
         const cachedItem = findProductInCache(cached);
         if (token && cachedItem && cachedItem.hasAccess) {
           launchProductApp(cachedItem.appUrl);
+          // Segarkan cache di latar belakang tanpa mengganggu layar aplikasi
           checkAccessViaJsonp(token).then(function(liveRes) {
             if (liveRes && liveRes.authenticated && Array.isArray(liveRes.products)) {
               saveAccessCache(liveRes.products);
@@ -442,7 +423,7 @@
         if (!token) {
           showLockedGate(
             'Login Diperlukan',
-            'Silakan login ke akun Planrapiku Anda terlebih dahulu untuk memeriksa akses modul ' + APP_TITLE + '.',
+            'Silakan login ke akun Planrapiku Anda terlebih dahulu untuk memeriksa akses modul Brain Library.',
             'Login Akun',
             '../?page=login'
           );
@@ -464,9 +445,9 @@
 
           showLockedGate(
             'Akses Belum Aktif',
-            'Akun Anda belum memiliki akses aktif untuk modul ' + APP_TITLE + '. Buka halaman produk untuk melihat detail atau checkout.',
+            'Akun Anda belum memiliki akses aktif untuk modul Brain Library. Buka halaman produk untuk melihat detail atau checkout.',
             'Lihat Produk & Checkout',
-            '../?page=product&slug=' + encodeURIComponent(PRODUCT_SLUG)
+            '../?page=product&slug=brain-library'
           );
           return;
         }
