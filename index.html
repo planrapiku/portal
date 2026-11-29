@@ -245,7 +245,12 @@
 
     const PWA_SLUGS = ['money-snapshot'];
 
-    const ACTIVE_APP_STORAGE_KEY = 'planrapiku_active_app';
+    const STORAGE_KEYS = {
+      TOKEN: 'planrapiku_session_token',
+      USER: 'planrapiku_user',
+      ACCESS_CACHE: 'planrapiku_access_cache',
+      ACTIVE_APP: 'planrapiku_active_app'
+    };
 
     const frame = document.getElementById('portalFrame');
     const loadingScreen = document.getElementById('loadingScreen');
@@ -290,6 +295,45 @@
       } catch (error) {}
     }
 
+    function syncSessionPayloadToOrigin(data) {
+      if (!data || typeof data !== 'object') return;
+
+      if (typeof data.sessionToken === 'string') {
+        const cleanToken = data.sessionToken.trim();
+        if (cleanToken) {
+          writePersistentStorage(STORAGE_KEYS.TOKEN, cleanToken);
+        } else if (data.page === 'login') {
+          removePersistentStorage(STORAGE_KEYS.TOKEN);
+          removePersistentStorage(STORAGE_KEYS.USER);
+          removePersistentStorage(STORAGE_KEYS.ACCESS_CACHE);
+        }
+      }
+
+      if (data.user && typeof data.user === 'object') {
+        try {
+          writePersistentStorage(STORAGE_KEYS.USER, JSON.stringify(data.user));
+        } catch (error) {}
+      }
+
+      if (data.accessCache && typeof data.accessCache === 'object') {
+        try {
+          writePersistentStorage(STORAGE_KEYS.ACCESS_CACHE, JSON.stringify(data.accessCache));
+        } catch (error) {}
+      }
+    }
+
+    function resolveSameOriginReturnTo(rawReturnTo) {
+      if (!rawReturnTo) return '';
+      try {
+        const target = new URL(String(rawReturnTo).trim(), location.href);
+        if (target.origin !== location.origin) return '';
+        if (!target.pathname.startsWith('/portal/')) return '';
+        return target.href;
+      } catch (error) {
+        return '';
+      }
+    }
+
     function isValidPlanrapikuAppUrl(rawUrl) {
       if (!rawUrl) return '';
       try {
@@ -310,7 +354,7 @@
       const validHref = isValidPlanrapikuAppUrl(href);
       if (!validHref) return;
       writePersistentStorage(
-        ACTIVE_APP_STORAGE_KEY,
+        STORAGE_KEYS.ACTIVE_APP,
         JSON.stringify({
           slug: String(slug || '').trim().toLowerCase(),
           url: validHref,
@@ -321,7 +365,7 @@
 
     function readActiveApp(expectedSlug) {
       try {
-        const raw = readPersistentStorage(ACTIVE_APP_STORAGE_KEY);
+        const raw = readPersistentStorage(STORAGE_KEYS.ACTIVE_APP);
         if (!raw) return '';
         const parsed = JSON.parse(raw);
         if (!parsed || !parsed.url) return '';
@@ -341,7 +385,7 @@
 
     function clearActiveApp() {
       activeAppUrl = '';
-      removePersistentStorage(ACTIVE_APP_STORAGE_KEY);
+      removePersistentStorage(STORAGE_KEYS.ACTIVE_APP);
     }
 
     function formatSlugLabel(slug) {
@@ -514,6 +558,15 @@
 
       if (!isAllowedOrigin) return;
       if (!ALLOWED_PAGES.includes(data.page)) return;
+
+      syncSessionPayloadToOrigin(data);
+
+      const returnToHref = resolveSameOriginReturnTo(data.returnTo);
+      if (returnToHref && data.sessionToken) {
+        showLoading('app');
+        location.href = returnToHref;
+        return;
+      }
 
       const params = new URLSearchParams();
       params.set('page', data.page);
