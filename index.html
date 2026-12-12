@@ -21,7 +21,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #F2EFE9;
+      background: #2E2B28;
       font-family: Arial, sans-serif;
     }
 
@@ -33,7 +33,13 @@
       width: 100%;
       height: 100%;
       border: 0;
-      background: #F2EFE9;
+      background: #2E2B28;
+      opacity: 0;
+      transition: opacity .25s ease;
+    }
+
+    #portalFrame.ready {
+      opacity: 1;
     }
 
     /* LOADING SCREEN */
@@ -48,8 +54,8 @@
       opacity: 1;
       visibility: visible;
       transition:
-        opacity .45s ease,
-        visibility .45s ease;
+        opacity .4s ease,
+        visibility .4s ease;
     }
 
     #loadingScreen.hidden {
@@ -154,7 +160,7 @@
       position: fixed;
       inset: 0;
       z-index: 1000;
-      background: #F2EFE9;
+      background: #2E2B28;
     }
 
     #productView.active {
@@ -193,6 +199,12 @@
       min-height: 0;
       border: 0;
       background: #F2EFE9;
+      opacity: 0;
+      transition: opacity .25s ease;
+    }
+
+    #productFrame.ready {
+      opacity: 1;
     }
   </style>
 </head>
@@ -244,15 +256,6 @@
         'app'
       ];
 
-      const PWA_SLUGS = [
-        'money-snapshot',
-        'life-dashboard',
-        'daily-execution',
-        'brain-library',
-        'buy-later',
-        'travel-planner'
-      ];
-
       const STORAGE_KEYS = {
         TOKEN: 'planrapiku_session_token',
         USER: 'planrapiku_user',
@@ -271,8 +274,11 @@
       const backToPortal = document.getElementById('backToPortal');
 
       let activeAppUrl = '';
-      let loadingTimer = null;
+      let loadingStatusTimer = null;
+      let fallbackHideTimer = null;
+      let hideDelayTimer = null;
       let loadingStartedAt = 0;
+      let isTransitioning = false;
 
       function readStorage(key) {
         try {
@@ -313,19 +319,28 @@
       }
 
       function isValidAppUrl(rawUrl) {
+        if (!rawUrl) return '';
         try {
-          const parsed = new URL(String(rawUrl || '').trim());
-          return parsed.protocol === 'https:' && Boolean(parsed.hostname);
+          const parsed = new URL(String(rawUrl).trim());
+          if (parsed.protocol !== 'https:' || !parsed.hostname) {
+            return '';
+          }
+          return parsed.href;
         } catch (error) {
-          return false;
+          return '';
         }
       }
 
       function saveActiveApp(slug, href) {
-        if (!isValidAppUrl(href)) return;
+        const validHref = isValidAppUrl(href);
+        if (!validHref) return;
         writeStorage(
           STORAGE_KEYS.ACTIVE_APP,
-          JSON.stringify({ slug: String(slug || '').trim(), url: String(href).trim() })
+          JSON.stringify({
+            slug: String(slug || '').trim().toLowerCase(),
+            url: validHref,
+            savedAt: new Date().toISOString()
+          })
         );
       }
 
@@ -334,11 +349,16 @@
           const raw = readStorage(STORAGE_KEYS.ACTIVE_APP);
           if (!raw) return '';
           const parsed = JSON.parse(raw);
-          if (!parsed || !parsed.url || !isValidAppUrl(parsed.url)) return '';
-          if (expectedSlug && parsed.slug && String(parsed.slug) !== String(expectedSlug)) {
+          if (!parsed || !parsed.url) return '';
+          const validUrl = isValidAppUrl(parsed.url);
+          if (!validUrl) return '';
+
+          const normalizedExpected = String(expectedSlug || '').trim().toLowerCase();
+          const normalizedSavedSlug = String(parsed.slug || '').trim().toLowerCase();
+          if (normalizedExpected && normalizedSavedSlug && normalizedSavedSlug !== normalizedExpected) {
             return '';
           }
-          return String(parsed.url).trim();
+          return validUrl;
         } catch (error) {
           return '';
         }
@@ -349,48 +369,98 @@
         removeStorage(STORAGE_KEYS.ACTIVE_APP);
       }
 
-      function setLoadingMessage(text) {
-        if (loadingMessage) {
-          loadingMessage.textContent = text || 'Menyiapkan portal...';
+      function formatTitleFromSlug(slug) {
+        const clean = String(slug || '').trim();
+        if (!clean) return 'Planrapiku';
+        return clean
+          .split('-')
+          .filter(Boolean)
+          .map(function(word) {
+            return word.charAt(0).toUpperCase() + word.slice(1);
+          })
+          .join(' ');
+      }
+
+      function getLoadingMessage(page) {
+        const messages = {
+          catalog: 'Menyiapkan katalog produk...',
+          product: 'Membuka detail produk...',
+          login: 'Menyiapkan halaman login...',
+          member: 'Membuka member portal...',
+          admin: 'Menyiapkan admin panel...',
+          app: 'Membuka modul aplikasi...'
+        };
+        return messages[page] || 'Menyiapkan portal...';
+      }
+
+      function clearAllLoadingTimers() {
+        if (loadingStatusTimer) {
+          clearTimeout(loadingStatusTimer);
+          loadingStatusTimer = null;
+        }
+        if (fallbackHideTimer) {
+          clearTimeout(fallbackHideTimer);
+          fallbackHideTimer = null;
+        }
+        if (hideDelayTimer) {
+          clearTimeout(hideDelayTimer);
+          hideDelayTimer = null;
         }
       }
 
-      function showLoading(mode) {
+      function showLoading(page) {
+        clearAllLoadingTimers();
+        isTransitioning = true;
         loadingStartedAt = Date.now();
-        if (mode === 'app') {
-          setLoadingMessage('Membuka modul aplikasi...');
-        } else if (mode === 'login') {
-          setLoadingMessage('Menyiapkan halaman login...');
-        } else if (mode === 'member') {
-          setLoadingMessage('Memuat member portal...');
-        } else {
-          setLoadingMessage('Menyiapkan portal...');
-        }
 
+        if (loadingMessage) {
+          loadingMessage.textContent = getLoadingMessage(page);
+        }
         if (loadingScreen) {
           loadingScreen.classList.remove('hidden');
         }
 
-        if (loadingTimer) {
-          clearTimeout(loadingTimer);
-        }
+        loadingStatusTimer = setTimeout(function() {
+          if (isTransitioning && loadingMessage) {
+            loadingMessage.textContent = 'Halaman masih sedang dimuat...';
+          }
+        }, 8000);
 
-        loadingTimer = setTimeout(function() {
-          hideLoading();
-        }, 4500);
+        fallbackHideTimer = setTimeout(function() {
+          if (isTransitioning) {
+            finalizeReveal();
+          }
+        }, 15000);
       }
 
-      function hideLoading() {
-        if (loadingTimer) {
-          clearTimeout(loadingTimer);
-          loadingTimer = null;
+      function finalizeReveal() {
+        if (fallbackHideTimer) {
+          clearTimeout(fallbackHideTimer);
+          fallbackHideTimer = null;
         }
+        if (loadingStatusTimer) {
+          clearTimeout(loadingStatusTimer);
+          loadingStatusTimer = null;
+        }
+
         const elapsed = Date.now() - loadingStartedAt;
-        const minWait = elapsed < 250 ? 250 - elapsed : 0;
-        setTimeout(function() {
+        const minWait = Math.max(0, 650 - elapsed);
+
+        if (hideDelayTimer) {
+          clearTimeout(hideDelayTimer);
+        }
+
+        hideDelayTimer = setTimeout(function() {
+          if (productView && productView.classList.contains('active')) {
+            if (productFrame) productFrame.classList.add('ready');
+          } else if (frame) {
+            frame.classList.add('ready');
+          }
+
           if (loadingScreen) {
             loadingScreen.classList.add('hidden');
           }
+          isTransitioning = false;
         }, minWait);
       }
 
@@ -407,29 +477,17 @@
         return url.toString();
       }
 
-      function formatTitleFromSlug(slug) {
-        const clean = String(slug || '').trim();
-        if (!clean) return 'Planrapiku';
-        return clean
-          .split('-')
-          .filter(Boolean)
-          .map(function(word) {
-            return word.charAt(0).toUpperCase() + word.slice(1);
-          })
-          .join(' ');
-      }
-
       function getRouteParams() {
-        const params = new URLSearchParams(window.location.search || '');
-        let page = String(params.get('page') || '').trim().toLowerCase();
-        let slug = String(params.get('slug') || '').trim().toLowerCase();
+        const current = new URLSearchParams(window.location.search || '');
+        let page = String(current.get('page') || '').trim().toLowerCase();
+        let slug = String(current.get('slug') || '').trim().toLowerCase();
 
         if (!page) {
           try {
             const savedRouteRaw = readStorage(STORAGE_KEYS.LAST_ROUTE);
             if (savedRouteRaw) {
               const savedRoute = JSON.parse(savedRouteRaw);
-              if (savedRoute && savedRoute.page && ALLOWED_PAGES.indexOf(savedRoute.page) !== -1) {
+              if (savedRoute && savedRoute.page && ALLOWED_PAGES.includes(savedRoute.page)) {
                 page = savedRoute.page;
                 slug = savedRoute.slug || '';
               }
@@ -437,14 +495,14 @@
           } catch (error) {}
         }
 
-        if (!page || ALLOWED_PAGES.indexOf(page) === -1) {
+        if (!page || !ALLOWED_PAGES.includes(page)) {
           page = 'catalog';
         }
 
         const out = new URLSearchParams();
         out.set('page', page);
         if (slug) {
-          out.set('slug', slug);
+          out.set('slug', slug.slice(0, 120));
         }
         return out;
       }
@@ -477,11 +535,9 @@
         syncBrowserUrl(page, slug);
 
         if (page === 'app') {
-          if (!activeAppUrl) {
-            activeAppUrl = readActiveApp(slug);
-          }
+          const resolvedUrl = activeAppUrl || readActiveApp(slug);
 
-          if (!activeAppUrl) {
+          if (!resolvedUrl) {
             clearActiveApp();
             const fallback = new URLSearchParams();
             fallback.set('page', 'catalog');
@@ -489,25 +545,45 @@
             return;
           }
 
+          activeAppUrl = resolvedUrl;
           saveActiveApp(slug, activeAppUrl);
           showLoading('app');
 
-          if (frame) frame.style.display = 'none';
-          if (productView) productView.classList.add('active');
-          if (productTitle) productTitle.textContent = formatTitleFromSlug(slug);
+          if (frame) {
+            frame.classList.remove('ready');
+            frame.style.display = 'none';
+          }
+          if (productFrame) {
+            productFrame.classList.remove('ready');
+          }
+          if (productView) {
+            productView.classList.add('active');
+          }
+          if (productTitle) {
+            productTitle.textContent = formatTitleFromSlug(slug);
+          }
 
-          if (productFrame && productFrame.src !== activeAppUrl) {
+          const currentSrc = productFrame ? (productFrame.getAttribute('src') || '') : '';
+          if (productFrame && (!currentSrc || currentSrc === 'about:blank' || currentSrc !== activeAppUrl)) {
             productFrame.src = activeAppUrl;
           } else {
-            hideLoading();
+            finalizeReveal();
           }
           return;
         }
 
         clearActiveApp();
-        if (productView) productView.classList.remove('active');
-        if (productFrame) productFrame.src = 'about:blank';
-        if (frame) frame.style.display = 'block';
+        if (productView) {
+          productView.classList.remove('active');
+        }
+        if (productFrame) {
+          productFrame.classList.remove('ready');
+          productFrame.src = 'about:blank';
+        }
+        if (frame) {
+          frame.classList.remove('ready');
+          frame.style.display = 'block';
+        }
 
         showLoading(page);
 
@@ -522,19 +598,38 @@
 
         const targetUrl = buildExecUrl(execParams);
         if (frame) {
-          frame.src = targetUrl;
+          frame.src = 'about:blank';
+          requestAnimationFrame(function() {
+            frame.src = targetUrl;
+          });
         }
       }
 
       if (frame) {
         frame.addEventListener('load', function() {
-          hideLoading();
+          const currentSrc = frame.getAttribute('src') || '';
+          if (!currentSrc || currentSrc === 'about:blank') return;
+          if (frame.style.display !== 'none' && isTransitioning) {
+            setTimeout(function() {
+              if (isTransitioning) {
+                finalizeReveal();
+              }
+            }, 350);
+          }
         });
       }
 
       if (productFrame) {
         productFrame.addEventListener('load', function() {
-          hideLoading();
+          const currentSrc = productFrame.getAttribute('src') || '';
+          if (!currentSrc || currentSrc === 'about:blank') return;
+          if (productView && productView.classList.contains('active') && isTransitioning) {
+            setTimeout(function() {
+              if (isTransitioning) {
+                finalizeReveal();
+              }
+            }, 350);
+          }
         });
       }
 
@@ -551,12 +646,40 @@
         const data = event && event.data;
         if (!data || typeof data !== 'object') return;
 
+        let isAllowedOrigin = false;
+        try {
+          const originUrl = new URL(event.origin || '');
+          const host = originUrl.hostname.toLowerCase();
+          isAllowedOrigin =
+            host === 'googleusercontent.com' ||
+            host.endsWith('.googleusercontent.com') ||
+            host === 'script.google.com' ||
+            host.endsWith('.script.google.com');
+        } catch (error) {
+          isAllowedOrigin = false;
+        }
+
+        if (!isAllowedOrigin) return;
+
+        if (data.type === 'page_ready') {
+          if (isTransitioning) {
+            finalizeReveal();
+          }
+          return;
+        }
+
         if (data.type === 'logout') {
           clearPortalSessionStorage();
           clearActiveApp();
           if (productView) productView.classList.remove('active');
-          if (productFrame) productFrame.src = 'about:blank';
-          if (frame) frame.style.display = 'block';
+          if (productFrame) {
+            productFrame.classList.remove('ready');
+            productFrame.src = 'about:blank';
+          }
+          if (frame) {
+            frame.classList.remove('ready');
+            frame.style.display = 'block';
+          }
           return;
         }
 
@@ -589,11 +712,15 @@
           const nextPage = String(data.page || 'catalog').trim().toLowerCase();
           const nextSlug = String(data.slug || '').trim().toLowerCase();
 
-          if (ALLOWED_PAGES.indexOf(nextPage) === -1) return;
+          if (!ALLOWED_PAGES.includes(nextPage)) return;
 
-          if (nextPage === 'app' && data.appUrl && isValidAppUrl(data.appUrl)) {
-            activeAppUrl = String(data.appUrl).trim();
+          if (nextPage === 'app') {
+            const validatedAppUrl = isValidAppUrl(data.appUrl);
+            if (!validatedAppUrl) return;
+            activeAppUrl = validatedAppUrl;
             saveActiveApp(nextSlug, activeAppUrl);
+          } else {
+            clearActiveApp();
           }
 
           const navParams = new URLSearchParams();
