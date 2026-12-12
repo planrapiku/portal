@@ -33,13 +33,7 @@
       width: 100%;
       height: 100%;
       border: 0;
-      background: #2E2B28;
-      opacity: 0;
-      transition: opacity .25s ease;
-    }
-
-    #portalFrame.ready {
-      opacity: 1;
+      background: #F2EFE9;
     }
 
     /* LOADING SCREEN */
@@ -54,8 +48,8 @@
       opacity: 1;
       visibility: visible;
       transition:
-        opacity .4s ease,
-        visibility .4s ease;
+        opacity .35s ease,
+        visibility .35s ease;
     }
 
     #loadingScreen.hidden {
@@ -199,12 +193,6 @@
       min-height: 0;
       border: 0;
       background: #F2EFE9;
-      opacity: 0;
-      transition: opacity .25s ease;
-    }
-
-    #productFrame.ready {
-      opacity: 1;
     }
   </style>
 </head>
@@ -278,7 +266,6 @@
       let fallbackHideTimer = null;
       let hideDelayTimer = null;
       let loadingStartedAt = 0;
-      let isTransitioning = false;
 
       function readStorage(key) {
         try {
@@ -410,7 +397,6 @@
 
       function showLoading(page) {
         clearAllLoadingTimers();
-        isTransitioning = true;
         loadingStartedAt = Date.now();
 
         if (loadingMessage) {
@@ -421,19 +407,17 @@
         }
 
         loadingStatusTimer = setTimeout(function() {
-          if (isTransitioning && loadingMessage) {
+          if (loadingMessage) {
             loadingMessage.textContent = 'Halaman masih sedang dimuat...';
           }
         }, 8000);
 
         fallbackHideTimer = setTimeout(function() {
-          if (isTransitioning) {
-            finalizeReveal();
-          }
-        }, 15000);
+          hideLoading();
+        }, 12000);
       }
 
-      function finalizeReveal() {
+      function hideLoading() {
         if (fallbackHideTimer) {
           clearTimeout(fallbackHideTimer);
           fallbackHideTimer = null;
@@ -444,23 +428,16 @@
         }
 
         const elapsed = Date.now() - loadingStartedAt;
-        const minWait = Math.max(0, 650 - elapsed);
+        const minWait = Math.max(0, 450 - elapsed);
 
         if (hideDelayTimer) {
           clearTimeout(hideDelayTimer);
         }
 
         hideDelayTimer = setTimeout(function() {
-          if (productView && productView.classList.contains('active')) {
-            if (productFrame) productFrame.classList.add('ready');
-          } else if (frame) {
-            frame.classList.add('ready');
-          }
-
           if (loadingScreen) {
             loadingScreen.classList.add('hidden');
           }
-          isTransitioning = false;
         }, minWait);
       }
 
@@ -550,11 +527,7 @@
           showLoading('app');
 
           if (frame) {
-            frame.classList.remove('ready');
             frame.style.display = 'none';
-          }
-          if (productFrame) {
-            productFrame.classList.remove('ready');
           }
           if (productView) {
             productView.classList.add('active');
@@ -567,7 +540,7 @@
           if (productFrame && (!currentSrc || currentSrc === 'about:blank' || currentSrc !== activeAppUrl)) {
             productFrame.src = activeAppUrl;
           } else {
-            finalizeReveal();
+            hideLoading();
           }
           return;
         }
@@ -577,11 +550,9 @@
           productView.classList.remove('active');
         }
         if (productFrame) {
-          productFrame.classList.remove('ready');
           productFrame.src = 'about:blank';
         }
         if (frame) {
-          frame.classList.remove('ready');
           frame.style.display = 'block';
         }
 
@@ -598,10 +569,7 @@
 
         const targetUrl = buildExecUrl(execParams);
         if (frame) {
-          frame.src = 'about:blank';
-          requestAnimationFrame(function() {
-            frame.src = targetUrl;
-          });
+          frame.src = targetUrl;
         }
       }
 
@@ -609,12 +577,8 @@
         frame.addEventListener('load', function() {
           const currentSrc = frame.getAttribute('src') || '';
           if (!currentSrc || currentSrc === 'about:blank') return;
-          if (frame.style.display !== 'none' && isTransitioning) {
-            setTimeout(function() {
-              if (isTransitioning) {
-                finalizeReveal();
-              }
-            }, 350);
+          if (frame.style.display !== 'none') {
+            hideLoading();
           }
         });
       }
@@ -623,12 +587,8 @@
         productFrame.addEventListener('load', function() {
           const currentSrc = productFrame.getAttribute('src') || '';
           if (!currentSrc || currentSrc === 'about:blank') return;
-          if (productView && productView.classList.contains('active') && isTransitioning) {
-            setTimeout(function() {
-              if (isTransitioning) {
-                finalizeReveal();
-              }
-            }, 350);
+          if (productView && productView.classList.contains('active')) {
+            hideLoading();
           }
         });
       }
@@ -662,9 +622,7 @@
         if (!isAllowedOrigin) return;
 
         if (data.type === 'page_ready') {
-          if (isTransitioning) {
-            finalizeReveal();
-          }
+          hideLoading();
           return;
         }
 
@@ -673,11 +631,9 @@
           clearActiveApp();
           if (productView) productView.classList.remove('active');
           if (productFrame) {
-            productFrame.classList.remove('ready');
             productFrame.src = 'about:blank';
           }
           if (frame) {
-            frame.classList.remove('ready');
             frame.style.display = 'block';
           }
           return;
